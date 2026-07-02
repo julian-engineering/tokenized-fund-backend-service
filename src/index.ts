@@ -5,12 +5,14 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 import complianceManagerRouter from './routes/complianceManager';
-import fundManagerRouter from './routes/fundManager';
+
+import investorRouter from './routes/investor';
 
 import swaggerUi from 'swagger-ui-express';
 import swaggerJsdoc from 'swagger-jsdoc';
 import morgan from 'morgan';
 import helmet from 'helmet';
+import { AppDataSource } from './ormconfig';
 
 const swaggerOptions = {
   definition: {
@@ -33,7 +35,8 @@ app.use(morgan('combined'));
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/compliance', complianceManagerRouter);
-app.use('/fund', fundManagerRouter);
+
+app.use('/investor', investorRouter);
 
 app.get('/health', (_req, res) => {
   res.status(200).json({ status: 'ok' });
@@ -43,7 +46,16 @@ app.get('/openapi.json', (_req, res) => {
     res.json(swaggerSpec);
 });
 
+
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+AppDataSource.initialize()
+  .then(() => {
+    console.log('Database connected');
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  })
+  .catch((error) => {
+    console.error('Database connection error:', error);
+    process.exit(1);
+  });
